@@ -107,56 +107,71 @@ Kết quả để tham khảo: giả định lãi suất không đổi và lãi 
 </div>
 
 <script>
-{
-const $=id=>document.getElementById(id);
-let mode='tk';
-const so=s=>{const v=parseFloat(String(s).replace(/\s/g,'').replace(',','.'));return isFinite(v)&&v>0?v:0};
-const tien=tr=>{ // tr = triệu đồng
-  if(tr>=1000){return (tr/1000).toLocaleString('vi-VN',{maximumFractionDigits:2})+' tỷ'}
-  return tr.toLocaleString('vi-VN',{maximumFractionDigits:tr<10?2:1})+' triệu'};
-
+window.onerror=function(msg,src,line){var e=document.getElementById('loi');if(e){e.textContent='Lỗi: '+msg+' (dòng '+line+')';}};
+(function(){
+var mode='tk';
+function $(id){return document.getElementById(id);}
+function so(s){var v=parseFloat(String(s).replace(/\s/g,'').replace(',','.'));return (isFinite(v)&&v>0)?v:0;}
+function fmt(x,d){
+  var p=Math.pow(10,d),v=Math.round(x*p)/p,s=v.toFixed(d);
+  if(d>0){s=s.replace(/0+$/,'').replace(/\.$/,'');}
+  var parts=s.split('.'),nguyen=parts[0].replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+  return parts.length>1?nguyen+','+parts[1]:nguyen;
+}
+function tien(tr){
+  if(tr>=1000){return fmt(tr/1000,2)+' tỷ';}
+  return fmt(tr,tr<10?2:1)+' triệu';
+}
 function tinh(){
-  const P=so($('p').value),M=mode==='tk'?so($('m').value):0,R=so($('r').value),Y=Math.min(Math.round(so($('y').value)),60);
-  const r=R/100/12;let b=P,goc=P,don=P,rows=[];
-  for(let t=1;t<=Y*12;t++){
-    b=b*(1+r)+M; goc+=M; don+= (goc-M)*r + M;
-    if(t%12===0)rows.push({n:t/12,goc,lai:b-goc,tong:b});
+  var P=so($('p').value),M=mode==='tk'?so($('m').value):0,R=so($('r').value),Y=Math.min(Math.round(so($('y').value)),60);
+  var r=R/100/12,b=P,goc=P,don=P,rows=[],t,i;
+  for(t=1;t<=Y*12;t++){
+    b=b*(1+r)+M; goc+=M; don+=(goc-M)*r+M;
+    if(t%12===0){rows.push({n:t/12,goc:goc,lai:b-goc,tong:b});}
   }
-  const lai=b-goc,laiDon=don-goc,them=lai-laiDon;
+  var lai=b-goc,laiDon=don-goc,them=lai-laiDon;
   $('kqTong').textContent=tien(b);
   $('vGoc').textContent=tien(goc);$('vLai').textContent=tien(lai);
   $('thanh').style.width=(b>0?lai/b*100:0)+'%';
   if(mode==='tk'){
-    $('kqNhan').textContent=`Sau ${Y} năm bạn có`;
-    $('loi').textContent=Y&&b>0?`Nếu chỉ tính lãi trên tiền gốc (lãi đơn), bạn có ${tien(laiDon)} tiền lãi. Lãi kép cho bạn thêm ${tien(Math.max(them,0))}: đó là phần lãi đẻ ra lãi. Để càng lâu, phần này càng lớn.`:'Nhập số tiền, lãi suất và số năm để xem kết quả.';
+    $('kqNhan').textContent='Sau '+Y+' năm bạn có';
+    $('loi').textContent=(Y&&b>0)?'Nếu chỉ tính lãi trên tiền gốc (lãi đơn), bạn có '+tien(laiDon)+' tiền lãi. Lãi kép cho bạn thêm '+tien(Math.max(them,0))+': đó là phần lãi đẻ ra lãi. Để càng lâu, phần này càng lớn.':'Nhập số tiền, lãi suất và số năm để xem kết quả.';
   }else{
-    $('kqNhan').textContent=`Để quên ${Y} năm, khoản nợ thành`;
-    $('loi').textContent=Y&&P>0?`Khoản nợ ${tien(P)} gấp ${(b/P).toLocaleString('vi-VN',{maximumFractionDigits:1})} lần sau ${Y} năm, vì lãi chưa trả bị cộng vào gốc rồi lại sinh lãi. Lãi kép làm việc cho người để dành, và chống lại người nợ: trả sớm được đồng nào, bớt được đồng lãi đẻ ra lãi.`:'Nhập số nợ, lãi suất và số năm để xem kết quả.';
+    $('kqNhan').textContent='Để quên '+Y+' năm, khoản nợ thành';
+    $('loi').textContent=(Y&&P>0)?'Khoản nợ '+tien(P)+' gấp '+fmt(b/P,1)+' lần sau '+Y+' năm, vì lãi chưa trả bị cộng vào gốc rồi lại sinh lãi. Lãi kép làm việc cho người để dành, và chống lại người nợ: trả sớm được đồng nào, bớt được đồng lãi đẻ ra lãi.':'Nhập số nợ, lãi suất và số năm để xem kết quả.';
   }
-  const max=rows.length?rows[rows.length-1].tong:1;
-  const buoc=rows.length>15?Math.ceil(rows.length/15):1;
-  $('cot').innerHTML=rows.filter((x,i)=>(i+1)%buoc===0||i===rows.length-1).map(x=>`<div><span>Năm ${x.n}</span><i style="width:${x.tong/max*100}%"><span style="width:${x.goc/x.tong*100}%"></span><span style="width:${x.lai/x.tong*100}%"></span></i><b>${tien(x.tong)}</b></div>`).join('')||'<p class="sub">Chưa có số để vẽ.</p>';
-  $('bang').innerHTML=rows.map(x=>`<tr><td>${x.n}</td><td>${tien(x.goc)}</td><td>${tien(x.lai)}</td><td>${tien(x.tong)}</td></tr>`).join('');
+  var max=rows.length?rows[rows.length-1].tong:1,buoc=rows.length>15?Math.ceil(rows.length/15):1,h='',bg='';
+  for(i=0;i<rows.length;i++){
+    var x=rows[i];
+    bg+='<tr><td>'+x.n+'</td><td>'+tien(x.goc)+'</td><td>'+tien(x.lai)+'</td><td>'+tien(x.tong)+'</td></tr>';
+    if((i+1)%buoc===0||i===rows.length-1){
+      h+='<div><span>Năm '+x.n+'</span><i style="width:'+(x.tong/max*100)+'%"><span style="width:'+(x.goc/x.tong*100)+'%"></span><span style="width:'+(x.lai/x.tong*100)+'%"></span></i><b>'+tien(x.tong)+'</b></div>';
+    }
+  }
+  $('cot').innerHTML=h||'<p class="sub">Chưa có số để vẽ.</p>';
+  $('bang').innerHTML=bg;
 }
+function lop(el,ten,bat){var c=' '+el.className+' ';c=c.replace(' '+ten+' ',' ');el.className=(bat?c+ten:c).replace(/^\s+|\s+$/g,'');}
 function doi(m){
-  mode=m;$('tTk').setAttribute('aria-pressed',m==='tk');$('tNo').setAttribute('aria-pressed',m==='no');
-  $('app').classList.toggle('mode-no',m==='no');
-  $('wM').classList.toggle('an',m==='no');
+  mode=m;$('tTk').setAttribute('aria-pressed',m==='tk'?'true':'false');$('tNo').setAttribute('aria-pressed',m==='no'?'true':'false');
+  lop($('app'),'mode-no',m==='no');
+  lop($('wM'),'an',m==='no');
   $('lP').textContent=m==='tk'?'Số tiền có sẵn':'Số tiền đang nợ';
   $('nGoc').textContent=m==='tk'?'Tiền bạn tự bỏ vào':'Số nợ ban đầu';
   $('nLai').textContent=m==='tk'?'Tiền lãi sinh ra':'Lãi chồng lên';
   $('hGoc').textContent=m==='tk'?'Tự bỏ vào':'Nợ gốc';
-  $('dLai').style.background=m==='tk'?'var(--lai)':'var(--no)';
-  if(m==='no'&&$('r').value==='6')$('r').value='20';
-  if(m==='tk'&&$('r').value==='20')$('r').value='6';
+  $('dLai').style.background=m==='tk'?'#6f8f34':'#b4462f';
+  if(m==='no'&&$('r').value==='6'){$('r').value='20';}
+  if(m==='tk'&&$('r').value==='20'){$('r').value='6';}
   tinh();
 }
-$('tTk').addEventListener('click',()=>doi('tk'));
-$('tNo').addEventListener('click',()=>doi('no'));
-$('f').addEventListener('input',tinh);
-$('f').addEventListener('submit',e=>e.preventDefault());
+$('tTk').onclick=function(){doi('tk');};
+$('tNo').onclick=function(){doi('no');};
+var o=['p','m','r','y'];
+for(var k=0;k<o.length;k++){$(o[k]).oninput=tinh;$(o[k]).onkeyup=tinh;$(o[k]).onchange=tinh;}
+$('f').onsubmit=function(e){if(e&&e.preventDefault){e.preventDefault();}return false;};
 tinh();
-}
+})();
 </script>
 </body>
 </html>
